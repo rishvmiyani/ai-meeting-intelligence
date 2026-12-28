@@ -7,6 +7,8 @@ import Analytics from '@/lib/analytics';
 import { invoke } from '@tauri-apps/api/core';
 import { toast } from 'sonner';
 import { TranscriptPanel } from '@/components/MeetingDetails/TranscriptPanel';
+import { SpeakerMappingPanel } from '@/components/SpeakerMappingPanel';
+import { IntelligencePanel } from '@/components/MeetingDetails/IntelligencePanel';
 import { SummaryPanel } from '@/components/MeetingDetails/SummaryPanel';
 import { MeetingDetailsSplitView, type MeetingDetailsTab } from '@/components/MeetingDetails/MeetingDetailsSplitView';
 import { ModelConfig } from '@/components/ModelSettingsModal';
@@ -200,7 +202,16 @@ export default function PageContent({
             setActiveTab(tab);
           }}
           transcript={
-            <TranscriptPanel
+            <div className="flex flex-col h-full min-h-0 overflow-y-auto">
+              <div className="px-4 pt-3 shrink-0 space-y-3">
+                <SpeakerMappingPanel meetingId={meeting.id} />
+                <IntelligencePanel
+                  meetingId={meeting.id}
+                  transcriptText={meetingData.transcripts.map((t) => t.text).join('\n')}
+                />
+              </div>
+              <div className="flex-1 min-h-[360px]">
+                <TranscriptPanel
               transcripts={meetingData.transcripts}
               customPrompt={customPrompt}
               onPromptChange={setCustomPrompt}
@@ -211,8 +222,12 @@ export default function PageContent({
               usePagination={true}
               segments={segments}
               hasMore={hasMore}
-              isLoadingMore={isLoadingMore}
-              totalCount={totalCount}
+                  isLoadingMore={isLoadingMore}
+                  totalCount={totalCount}
+                />
+              </div>
+            </div>
+          }
               loadedCount={loadedCount}
               onLoadMore={onLoadMore}
               meetingId={meeting.id}
