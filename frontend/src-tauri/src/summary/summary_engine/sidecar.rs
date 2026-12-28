@@ -403,6 +403,27 @@ impl SidecarManager {
             .context("Failed to read response from stdout")?;
 
         if line.is_empty() {
+            drop(stdout_lock);
+            let mut child_lock = self.child_process.lock().await;
+            if let Some(child) = child_lock.as_mut() {
+                if let Ok(Some(status)) = child.try_wait() {
+                    if let Some(code) = status.code() {
+                        if code == -1073741795_i32 {
+                            return Err(anyhow!(
+                                "Sidecar crashed with illegal instruction (exit code 0xC000001D). Your CPU may not support the instruction set required by llama-helper."
+                            ));
+                        }
+                        return Err(anyhow!(
+                            "Sidecar closed stdout (process exited with code {})",
+                            code
+                        ));
+                    }
+                    return Err(anyhow!(
+                        "Sidecar closed stdout (process terminated: {})",
+                        status
+                    ));
+                }
+            }
             return Err(anyhow!("Sidecar closed stdout (process may have crashed)"));
         }
 
