@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { RecordingControls } from '@/components/RecordingControls';
+import { LiveMeetingPanel } from '@/components/LiveMeetingPanel';
 import { useSidebar } from '@/components/Sidebar/SidebarProvider';
 import { usePermissionCheck } from '@/hooks/usePermissionCheck';
 import { useRecordingState, RecordingStatus } from '@/contexts/RecordingStateContext';
@@ -246,6 +247,10 @@ export default function Home() {
               </div>
             </div>
           )}
+
+        <div className="px-4 pb-24">
+          <LiveMeetingPanel isRecording={recordingState.isRecording} />
+        </div>
 
         {/* Status Overlays - Processing and Saving */}
         <StatusOverlays
