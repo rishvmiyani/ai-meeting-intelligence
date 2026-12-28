@@ -224,16 +224,14 @@ export default function PageContent({
               hasMore={hasMore}
                   isLoadingMore={isLoadingMore}
                   totalCount={totalCount}
+                  loadedCount={loadedCount}
+                  onLoadMore={onLoadMore}
+                  meetingId={meeting.id}
+                  meetingFolderPath={meeting.folder_path}
+                  onRefetchTranscripts={onRefetchTranscripts}
                 />
               </div>
             </div>
-          }
-              loadedCount={loadedCount}
-              onLoadMore={onLoadMore}
-              meetingId={meeting.id}
-              meetingFolderPath={meeting.folder_path}
-              onRefetchTranscripts={onRefetchTranscripts}
-            />
           }
           summary={
             <SummaryPanel

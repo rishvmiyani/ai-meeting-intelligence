@@ -54,7 +54,7 @@ export default function DashboardPage() {
     <div className="p-6 max-w-6xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Rishv AI — Organizer Dashboard</h1>
+          <h1 className="text-2xl font-bold text-gray-900">AI Meeting Intelligence — Organizer Dashboard</h1>
           <p className="text-sm text-gray-500">
             Local-first physical meeting intelligence, discussions, decisions, and organizer follow-up.
           </p>
