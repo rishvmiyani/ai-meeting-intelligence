@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronRight, File, Settings, ChevronLeftCircle, ChevronRightCircle, Calendar, StickyNote, Home, Trash2, Mic, Square, Plus, Search, Pencil, NotebookPen, SearchIcon, X, Upload } from 'lucide-react';
+import { ChevronDown, ChevronRight, File, Settings, ChevronLeftCircle, ChevronRightCircle, Calendar, StickyNote, Home, Trash2, Mic, Square, Plus, Search, Pencil, NotebookPen, SearchIcon, X, Upload, LayoutDashboard, MessageSquare, CheckSquare, Users, BarChart3, ClipboardCheck } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useSidebar } from './SidebarProvider';
 import type { CurrentMeeting } from '@/components/Sidebar/SidebarProvider';
@@ -725,12 +725,63 @@ const Sidebar: React.FC = () => {
           {/* Fixed navigation items */}
           <div className="flex-shrink-0">
             {!isCollapsed && (
-              <div
-                onClick={() => router.push('/')}
-                className="p-3  text-lg font-semibold items-center hover:bg-gray-100 h-10   flex mx-3 mt-3 rounded-lg cursor-pointer"
-              >
-                <Home className="w-4 h-4 mr-2" />
-                <span>Home</span>
+              <div className="mx-3 mt-3 space-y-1">
+                <div
+                  onClick={() => router.push('/dashboard')}
+                  className={`px-3 py-2 text-sm font-medium items-center hover:bg-gray-100 flex rounded-lg cursor-pointer ${pathname === '/dashboard' ? 'bg-gray-100 text-blue-600' : 'text-gray-700'}`}
+                >
+                  <LayoutDashboard className="w-4 h-4 mr-2" />
+                  <span>Dashboard</span>
+                </div>
+                <div
+                  onClick={() => router.push('/')}
+                  className={`px-3 py-2 text-sm font-medium items-center hover:bg-gray-100 flex rounded-lg cursor-pointer ${pathname === '/' ? 'bg-gray-100 text-blue-600' : 'text-gray-700'}`}
+                >
+                  <Home className="w-4 h-4 mr-2" />
+                  <span>Record / Home</span>
+                </div>
+                <div
+                  onClick={() => router.push('/discussions')}
+                  className={`px-3 py-2 text-sm font-medium items-center hover:bg-gray-100 flex rounded-lg cursor-pointer ${pathname === '/discussions' ? 'bg-gray-100 text-blue-600' : 'text-gray-700'}`}
+                >
+                  <MessageSquare className="w-4 h-4 mr-2" />
+                  <span>Discussions</span>
+                </div>
+                <div
+                  onClick={() => router.push('/tasks')}
+                  className={`px-3 py-2 text-sm font-medium items-center hover:bg-gray-100 flex rounded-lg cursor-pointer ${pathname === '/tasks' ? 'bg-gray-100 text-blue-600' : 'text-gray-700'}`}
+                >
+                  <CheckSquare className="w-4 h-4 mr-2" />
+                  <span>Tasks</span>
+                </div>
+                <div
+                  onClick={() => router.push('/people')}
+                  className={`px-3 py-2 text-sm font-medium items-center hover:bg-gray-100 flex rounded-lg cursor-pointer ${pathname === '/people' ? 'bg-gray-100 text-blue-600' : 'text-gray-700'}`}
+                >
+                  <Users className="w-4 h-4 mr-2" />
+                  <span>People</span>
+                </div>
+                <div
+                  onClick={() => router.push('/analytics')}
+                  className={`px-3 py-2 text-sm font-medium items-center hover:bg-gray-100 flex rounded-lg cursor-pointer ${pathname === '/analytics' ? 'bg-gray-100 text-blue-600' : 'text-gray-700'}`}
+                >
+                  <BarChart3 className="w-4 h-4 mr-2" />
+                  <span>Analytics</span>
+                </div>
+                <div
+                  onClick={() => router.push('/workspace')}
+                  className={`px-3 py-2 text-sm font-medium items-center hover:bg-gray-100 flex rounded-lg cursor-pointer ${pathname === '/workspace' ? 'bg-gray-100 text-blue-600' : 'text-gray-700'}`}
+                >
+                  <ClipboardCheck className="w-4 h-4 mr-2" />
+                  <span>Follow-Up</span>
+                </div>
+                <div
+                  onClick={() => router.push('/search')}
+                  className={`px-3 py-2 text-sm font-medium items-center hover:bg-gray-100 flex rounded-lg cursor-pointer ${pathname === '/search' ? 'bg-gray-100 text-blue-600' : 'text-gray-700'}`}
+                >
+                  <Search className="w-4 h-4 mr-2" />
+                  <span>Search</span>
+                </div>
               </div>
             )}
           </div>
