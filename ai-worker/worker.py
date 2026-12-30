@@ -1,20 +1,38 @@
 """
-Rishv AI — Local Post-Meeting Intelligence Worker
+Rishv AI / AI Meeting Intelligence — Post-Meeting Worker
 Runs on http://127.0.0.1:8100
-1. Tries local Ollama (http://127.0.0.1:11434) for structured JSON extraction.
-2. Falls back to context-scoped heuristic extraction when Ollama is not running.
+Priority order on /extract:
+1. Cloud/API LLM (LLM_API_KEY + LLM_BASE_URL from .env — Groq/OpenAI/OpenRouter)
+2. Local Ollama (http://127.0.0.1:11434)
+3. Built-in offline context-scoped heuristic fallback
 """
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import List
+from typing import List, Optional
 import httpx
 import json
 import os
 import re
+from pathlib import Path
 
-app = FastAPI(title="Rishv AI Post-Meeting Worker", version="0.2.0")
+
+def load_root_env():
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    if not env_path.exists():
+        return
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip())
+
+
+load_root_env()
+
+app = FastAPI(title="AI Meeting Intelligence Worker", version="0.3.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -33,12 +51,12 @@ class ExtractRequest(BaseModel):
     meeting_id: str
     transcript_text: str
     enrolled_people: List[EnrolledPerson] = []
+    audio_path: Optional[str] = None
     ollama_url: str = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
     ollama_model: str = os.getenv("OLLAMA_MODEL", "llama3.2")
 
 
 def detect_people_from_transcript(transcript_text: str) -> List[EnrolledPerson]:
-    # Skip roll-call / apologies lines when detecting active participants
     active_lines = [
         ln for ln in transcript_text.splitlines()
         if not re.search(r"\b(apologies|any others|family crisis)\b", ln, re.I)
@@ -80,13 +98,10 @@ def heuristic_extract(transcript_text: str, enrolled_people: List[EnrolledPerson
     people = enrolled_people if enrolled_people else detect_people_from_transcript(transcript_text)
     breakdowns = []
     for person in people:
-        # Only use sentences within +/- 2 sentences of where this person appears (no cross-person recycling)
         indices = [i for i, s in enumerate(sentences) if person.name.lower() in s.lower()]
         scoped: List[str] = []
         for idx in indices:
-            start = max(0, idx)
-            end = min(len(sentences), idx + 3)
-            scoped.extend(sentences[start:end])
+            scoped.extend(sentences[idx : min(len(sentences), idx + 3)])
 
         p_q = [s for s in scoped if q_pat.search(s) and not boilerplate_pat.search(s)]
         p_sol = [s for s in scoped if sol_pat.search(s) and not boilerplate_pat.search(s)]
@@ -125,17 +140,23 @@ def heuristic_extract(transcript_text: str, enrolled_people: List[EnrolledPerson
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "rishv-ai-worker"}
+    return {
+        "status": "ok",
+        "service": "ai-meeting-intelligence-worker",
+        "llm_api_configured": bool(os.getenv("LLM_API_KEY")),
+        "pyannote_configured": bool(os.getenv("PYANNOTE_API_KEY")),
+        "sarvam_configured": bool(os.getenv("SARVAM_API_KEY")),
+    }
 
 
 @app.post("/extract")
 async def extract_intelligence(req: ExtractRequest):
     people_list = ", ".join(f"{p.name} ({p.role})" for p in req.enrolled_people) or "Participants"
-    prompt = f"""You are Rishv AI, an enterprise meeting intelligence engine.
-Participants: {people_list}
+    prompt = f"""You are an enterprise meeting intelligence engine.
+Enrolled/Known Participants: {people_list}
 
 Transcript:
-{req.transcript_text[:12000]}
+{req.transcript_text[:16000]}
 
 Return ONLY valid JSON with this exact structure:
 {{
@@ -157,6 +178,35 @@ Return ONLY valid JSON with this exact structure:
     }}
   ]
 }}"""
+
+    llm_api_key = os.getenv("LLM_API_KEY", "").strip()
+    llm_base_url = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
+    llm_model = os.getenv("LLM_MODEL", "llama-3.3-70b-versatile")
+
+    if llm_api_key:
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                resp = await client.post(
+                    f"{llm_base_url}/chat/completions",
+                    headers={"Authorization": f"Bearer {llm_api_key}"},
+                    json={
+                        "model": llm_model,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "response_format": {"type": "json_object"},
+                        "temperature": 0.1,
+                    },
+                )
+                resp.raise_for_status()
+                content = resp.json()["choices"][0]["message"]["content"]
+                data = json.loads(content)
+                return {
+                    "ok": True,
+                    "mode": f"api:{llm_model}",
+                    "personBreakdowns": data.get("personBreakdowns", []),
+                    "tasks": data.get("tasks", []),
+                }
+        except Exception:
+            pass
 
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
